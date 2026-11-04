@@ -355,7 +355,12 @@ class util {
         $user->auth         = 'manual';
         $user->email        = $user->username . '@' . self::get_email_domain();
         $user->lang         = $CFG->lang; // We use the system default language. Courses can have there own lang setting.
-        $user->id           = user_create_user($user, false);
+        // Moodle 5.3 (MDL-82650) deprecated user_create_user() in favour of \core\user::create_user().
+        if (method_exists(\core\user::class, 'create_user')) {
+            $user->id = \core\user::create_user($user, false);
+        } else {
+            $user->id = user_create_user($user, false);
+        }
 
         if (empty($user->id)) {
             throw new \moodle_exception('Could not create new user');

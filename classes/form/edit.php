@@ -130,6 +130,15 @@ class edit extends base {
         // Check the usegroup option.
         $errors = $this->validate_usegroup($data, $errors);
 
+        // Reject a systemrole that was not one of the choices actually offered to this user.
+        // The select element itself does not enforce this against a tampered POST request.
+        if (!empty($data->systemrole)) {
+            $allowedsystemroles = util::get_invitation_systemrole_choices();
+            if (!isset($allowedsystemroles[$data->systemrole])) {
+                $errors['systemrole'] = get_string('error_invalid_systemrole', 'local_invitation');
+            }
+        }
+
         return $errors;
     }
 

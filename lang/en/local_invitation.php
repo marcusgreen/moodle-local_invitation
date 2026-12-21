@@ -40,6 +40,7 @@ $string['error_invalid_invitation']                  = 'Error: This invitation i
 $string['error_invitation_not_active']               = 'Error: The invitation feature is not activated on this system.';
 $string['error_invitation_usegroup_no_group']        = 'Use group is defined but no group is chosen!';
 $string['error_invitation_usegroup_no_groupname']    = 'Use new group is defined but groupname is missing!';
+$string['error_invalid_systemrole']                  = 'You are not allowed to assign this system role.';
 $string['error_timeend_can_not_be_before_timestart'] = 'The invitation can not end before it starts.';
 $string['error_timeend_can_not_be_in_past']          = 'The invitation can not end in the past.';
 $string['error_userrole_not_defined']                = 'The userrole is not defined in config. Please contact your administrator!';

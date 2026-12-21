@@ -101,15 +101,15 @@ class util {
     }
 
     /**
-     * Get all system roles for the invitation form.
-     * Returns all roles that can be assigned in a system context, plus a "none" option.
+     * Get the system roles the current user is allowed to assign, for the invitation form.
+     * Unlike get_roles_for_contextlevel(), this is restricted to roles the current user
+     * actually has moodle/role:assign for at system context, so a teacher cannot grant
+     * roles (e.g. Manager) they have no business handing out to a self-registered invitee.
      *
      * @return array Array of role choices with roleid => rolename, prepended by 0 => choose
      */
     public static function get_invitation_systemrole_choices() {
-        $roles = self::get_roles_for_contextlevel(CONTEXT_SYSTEM);
-
-        $choices = role_fix_names($roles, null, ROLENAME_ORIGINAL, true);
+        $choices = get_assignable_roles(\context_system::instance(), ROLENAME_ORIGINAL);
         $choices = [0 => get_string('choose')] + $choices;
 
         return $choices;

@@ -21,7 +21,7 @@
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {Modal} from 'bootstrap';
+import Modal from 'theme_boost/bootstrap/modal';
 
 /**
  * Initializes a modal helper for proper stacking, focus management,
@@ -69,6 +69,30 @@ export async function init(modalselector) {
         var modal = document.querySelector(modalselector);
         FocusLock.trapFocus(modal);
         document.querySelector('body').style.overflow = '';
+    });
+
+    // Moving the modal wrapper into the document body (above) reloads any iframe inside it,
+    // including TinyMCE's editing iframe: the browser replaces its document as soon as the
+    // iframe is reparented. Any editor that already finished initialising by then (they init
+    // eagerly while the modal is still display:none) is left holding a reference to the old,
+    // now-detached document. The visible iframe becomes typable again (a fresh, plain editable
+    // document), but the editor's own getContent()/save() still reads the stale one, so anything
+    // typed is silently lost on submit. Detect the mismatch and recreate the editor now that the
+    // modal (and its iframe) are done moving around, so it binds to the document that's actually
+    // on screen.
+    myModal.addEventListener('shown.bs.modal', async() => {
+        var modal = document.querySelector(modalselector);
+        var Editor = await import('editor_tiny/editor');
+        Editor.getAllInstances().forEach((instance, target) => {
+            if (!modal.contains(target)) {
+                return;
+            }
+            var iframe = instance.iframeElement;
+            if (iframe && iframe.contentDocument && iframe.contentDocument.body !== instance.getBody()) {
+                instance.remove();
+                Editor.setupForTarget(target, {plugins: {}});
+            }
+        });
     });
 
     myModal.addEventListener('hidden.bs.modal', () => {

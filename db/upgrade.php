@@ -144,5 +144,25 @@ function xmldb_local_invitation_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2025121800, 'local', 'invitation');
     }
 
+    if ($oldversion < 2026122300) {
+        // Widen the title field so it can hold HTML content from the editor.
+        $table = new xmldb_table('local_invitation');
+        $field = new xmldb_field('title', XMLDB_TYPE_TEXT, null, null, null, null, null, 'secret');
+
+        if ($dbman->field_exists($table, $field)) {
+            $dbman->change_field_type($table, $field);
+        }
+
+        // Define field titleformat to be added to local_invitation.
+        $field = new xmldb_field('titleformat', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, FORMAT_HTML, 'title');
+
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Invitation savepoint reached.
+        upgrade_plugin_savepoint(true, 2026122300, 'local', 'invitation');
+    }
+
     return true;
 }

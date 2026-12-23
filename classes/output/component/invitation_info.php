@@ -101,8 +101,23 @@ class invitation_info extends base {
         }
 
         // Set up date format and prepare data for display.
-        $dateformat                     = get_string('strftimedatetimeshort');
-        $this->data['title']            = $invitation->title ?? get_string('invitation', 'local_invitation');
+        $dateformat = get_string('strftimedatetimeshort');
+
+        if (!empty($invitation->title)) {
+            $titletext = file_rewrite_pluginfile_urls(
+                $invitation->title,
+                'pluginfile.php',
+                $coursecontext->id,
+                'local_invitation',
+                'title',
+                $invitation->id
+            );
+            $this->data['titlehtml'] = format_text($titletext, $invitation->titleformat, ['context' => $coursecontext]);
+            $this->data['title']     = trim(strip_tags($invitation->title));
+        } else {
+            $this->data['titlehtml'] = get_string('invitation', 'local_invitation');
+            $this->data['title']     = get_string('invitation', 'local_invitation');
+        }
         $this->data['url']              = $invitationurl;
         $this->data['timestart']        = userdate($invitation->timestart, $dateformat, 99, false);
         $this->data['timestartwarning'] = $invitation->timestart > time();

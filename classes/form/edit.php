@@ -81,9 +81,16 @@ class edit extends base {
             $mform->setDefault('preferredlang', $this->myconfig->preferredlang);
         }
 
-        $mform->addElement('text', 'title', get_string('title', 'local_invitation'));
-        $mform->addRule('title', null, 'required', null, 'client');
-        $mform->setType('title', PARAM_TEXT);
+        $editoroptions = self::get_title_editor_options($customdata->courseid);
+        $titleeditortitle = get_string('title', 'local_invitation');
+        $mform->addElement(
+            'editor',
+            'title_editor',
+            $titleeditortitle,
+            ['id' => uniqid('title_editor_')],
+            $editoroptions
+        );
+        $mform->setType('title_editor', PARAM_RAW);
 
         $options = self::get_maxusers_options($this->myconfig->maxusers);
         $mform->addElement('select', 'maxusers', get_string('max_users', 'local_invitation'), $options);
@@ -124,6 +131,10 @@ class edit extends base {
         $errors = parent::validation($data, $files);
 
         $data = (object) $data;
+
+        if (trim(strip_tags($data->title_editor['text'] ?? '')) === '') {
+            $errors['title_editor'] = get_string('required');
+        }
 
         $today = datetime::floor_to_day(time());
 

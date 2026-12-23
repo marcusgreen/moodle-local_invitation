@@ -150,6 +150,22 @@ abstract class base extends \moodleform implements \renderable, \templatable {
     }
 
     /**
+     * Get the editor options used for the invitation title field.
+     *
+     * @param  int $courseid
+     * @return array
+     */
+    public static function get_title_editor_options(int $courseid) {
+        $context = \context_course::instance($courseid);
+
+        return [
+            'maxfiles' => 0,
+            'subdirs'  => 0,
+            'context'  => $context,
+        ];
+    }
+
+    /**
      * Get an option array for expiration select box.
      *
      * @return array

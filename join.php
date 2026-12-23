@@ -89,7 +89,20 @@ if ($confirmdata = $confirmform->get_data()) {
     );
 }
 
-$formtitle = !empty($invitation->title) ? format_string($invitation->title) : $title;
+if (!empty($invitation->title)) {
+    $coursecontext = \context_course::instance($invitation->courseid);
+    $titletext     = file_rewrite_pluginfile_urls(
+        $invitation->title,
+        'pluginfile.php',
+        $coursecontext->id,
+        'local_invitation',
+        'title',
+        $invitation->id
+    );
+    $formtitle = format_text($titletext, $invitation->titleformat, ['context' => $coursecontext]);
+} else {
+    $formtitle = $title;
+}
 $formwidget = new \local_invitation\output\component\form($confirmform, $formtitle, true);
 $infooutput = '';
 if (isloggedin()) {

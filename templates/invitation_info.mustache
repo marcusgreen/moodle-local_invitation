@@ -21,6 +21,7 @@
 
     Context variables required for this template:
     * title
+    * titlehtml
     * editformbox
     * deleteformbox
     * qrcodebutton
@@ -41,6 +42,7 @@
     Example context (json):
     {
         "title": "Example invitation",
+        "titlehtml": "Example invitation",
         "editformbox": "<div>edit form content</div>",
         "deleteformbox": "<div>delete form content</div>",
         "qrcodebutton": "<div>content with qr-code</div>",
@@ -74,7 +76,7 @@
             </a>
             <h3 class="m-1 align-content-center">
                 <a role="button" class="text-decoration-none" data-bs-toggle="collapse" href="#invitation-{{uniqid}}" aria-expanded="{{#autoopen}}true{{/autoopen}}{{^autoopen}}false{{/autoopen}}" aria-label="{{title}}">
-                    {{title}}
+                    {{{titlehtml}}}
                 </a>
             </h3>
             <div class="ms-2 align-self-center">{{{editformbox}}}</div>

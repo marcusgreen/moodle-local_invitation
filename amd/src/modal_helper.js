@@ -21,7 +21,7 @@
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {Modal} from 'bootstrap';
+import Modal from 'theme_boost/bootstrap/modal';
 
 /**
  * Initializes a modal helper for proper stacking, focus management,

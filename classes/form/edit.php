@@ -81,9 +81,21 @@ class edit extends base {
             $mform->setDefault('preferredlang', $this->myconfig->preferredlang);
         }
 
-        $mform->addElement('text', 'title', get_string('title', 'local_invitation'));
-        $mform->addRule('title', null, 'required', null, 'client');
-        $mform->setType('title', PARAM_TEXT);
+        $editoroptions = self::get_title_editor_options($customdata->courseid);
+        $titleeditortitle = get_string('title', 'local_invitation');
+        $titleeditor = $mform->addElement('editor', 'title_editor', $titleeditortitle, null, $editoroptions);
+        $mform->setType('title_editor', PARAM_RAW);
+
+        // MoodleQuickForm_editor only keeps a fixed, whitelisted set of option keys (see its
+        // constructor), silently dropping anything else passed to addElement() above - including
+        // 'disableai'. Its internal $_options array is protected with no public setter, so this is
+        // the only way to still get that key through to the tiny_imagedit plugin's own
+        // configuration, which reads it from the very same array further down the line.
+        $optionsproperty = new \ReflectionProperty($titleeditor, '_options');
+        $optionsproperty->setAccessible(true);
+        $titleeditoroptions = $optionsproperty->getValue($titleeditor);
+        $titleeditoroptions['disableai'] = $editoroptions['disableai'];
+        $optionsproperty->setValue($titleeditor, $titleeditoroptions);
 
         $options = self::get_maxusers_options($this->myconfig->maxusers);
         $mform->addElement('select', 'maxusers', get_string('max_users', 'local_invitation'), $options);
@@ -124,6 +136,10 @@ class edit extends base {
         $errors = parent::validation($data, $files);
 
         $data = (object) $data;
+
+        if (trim(strip_tags($data->title_editor['text'] ?? '')) === '') {
+            $errors['title_editor'] = get_string('required');
+        }
 
         $today = datetime::floor_to_day(time());
 

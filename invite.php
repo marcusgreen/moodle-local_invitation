@@ -85,6 +85,18 @@ if (!util::has_max_invitations_reached($courseid)) {
     // Operations for new invitation.
     $inviteform = new local_invitation\form\edit(null, $customdata);
 
+    $editoroptions = local_invitation\form\edit::get_title_editor_options($courseid);
+    $newentry = file_prepare_standard_editor(
+        new stdClass(),
+        'title',
+        $editoroptions,
+        $context,
+        'local_invitation',
+        'title',
+        null
+    );
+    $inviteform->set_data($newentry);
+
     if ($inviteform->is_cancelled()) {
         redirect(new moodle_url($myurl, ['courseid' => $courseid, 'id' => $id]));
     }
@@ -93,7 +105,7 @@ if (!util::has_max_invitations_reached($courseid)) {
     if (empty($id) && $inviteform->is_submitted()) {
         if ($invitedata = $inviteform->get_data()) {
             // Create the new invitation.
-            if (!$newid = util::create_invitation($invitedata)) {
+            if (!$newid = util::create_invitation($invitedata, $context)) {
                 throw new moodle_exception('could not create invitation');
             }
             // Redirect to me to prevent a accidentally reload.
@@ -123,7 +135,18 @@ foreach ($invitations as $invitation) {
     $customdata['id'] = $invitation->id; // Append the id to the custom data.
     $editform         = new local_invitation\form\edit(null, $customdata);
     $deleteform       = new local_invitation\form\delete(null, $customdata);
-    $editform->set_data($invitation);
+
+    $editoroptions = local_invitation\form\edit::get_title_editor_options($courseid);
+    $editentry     = file_prepare_standard_editor(
+        clone $invitation,
+        'title',
+        $editoroptions,
+        $context,
+        'local_invitation',
+        'title',
+        $invitation->id
+    );
+    $editform->set_data($editentry);
 
     if ($editform->is_cancelled()) {
         redirect(new moodle_url($myurl, ['courseid' => $courseid, 'id' => $invitation->id]));
@@ -133,7 +156,7 @@ foreach ($invitations as $invitation) {
         // Check submission only, if submitted!
         if ($editform->is_submitted()) {
             if ($invitedata = $editform->get_data()) {
-                if (!util::update_invitation($invitation, $invitedata)) {
+                if (!util::update_invitation($invitation, $invitedata, $context)) {
                     throw new moodle_exception('could not update invitation');
                 }
                 // Redirect to the invitation page.

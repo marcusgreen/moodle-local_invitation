@@ -128,9 +128,11 @@ final class util_test extends \advanced_testcase {
         $roles  = role_get_names();
         $studentid = $roles['student']->id;
 
+        $context = \context_course::instance($course->id);
+
         $invitedata                = new \stdClass();
         $invitedata->courseid      = $course->id;
-        $invitedata->title         = 'Test invitation';
+        $invitedata->title_editor  = ['text' => 'Test invitation', 'format' => FORMAT_HTML];
         $invitedata->userrole      = $studentid;
         $invitedata->systemrole    = 0;
         $invitedata->preferredlang = 'en';
@@ -138,7 +140,7 @@ final class util_test extends \advanced_testcase {
         $invitedata->timestart     = time();
         $invitedata->timeend       = time() + DAYSECS;
 
-        $id = util::create_invitation($invitedata);
+        $id = util::create_invitation($invitedata, $context);
         $this->assertNotEmpty($id);
 
         $record = $DB->get_record('local_invitation', ['id' => $id], '*', MUST_EXIST);
@@ -146,7 +148,8 @@ final class util_test extends \advanced_testcase {
 
         // Update the invitation to clear the preferred language (use site default).
         $invitedata->preferredlang = '';
-        $this->assertTrue(util::update_invitation($record, $invitedata));
+        $invitedata->title_editor  = ['text' => 'Test invitation', 'format' => FORMAT_HTML];
+        $this->assertTrue(util::update_invitation($record, $invitedata, $context));
 
         $record = $DB->get_record('local_invitation', ['id' => $id], '*', MUST_EXIST);
         $this->assertEquals('', $record->preferredlang);
@@ -171,17 +174,19 @@ final class util_test extends \advanced_testcase {
         $studentid = $roles['student']->id;
         $managerid = $roles['manager']->id;
 
+        $context = \context_course::instance($course->id);
+
         // Create an invitation with a system role.
         $invitedata = new \stdClass();
         $invitedata->courseid   = $course->id;
-        $invitedata->title      = 'Test invitation';
+        $invitedata->title_editor = ['text' => 'Test invitation', 'format' => FORMAT_HTML];
         $invitedata->userrole   = $studentid;
         $invitedata->systemrole = $managerid;
         $invitedata->maxusers   = 5;
         $invitedata->timestart  = time();
         $invitedata->timeend    = time() + DAYSECS;
 
-        $id = util::create_invitation($invitedata);
+        $id = util::create_invitation($invitedata, $context);
         $this->assertNotEmpty($id);
 
         $record = $DB->get_record('local_invitation', ['id' => $id], '*', MUST_EXIST);
@@ -189,7 +194,8 @@ final class util_test extends \advanced_testcase {
 
         // Update the invitation to clear the system role (none).
         $invitedata->systemrole = 0;
-        $this->assertTrue(util::update_invitation($record, $invitedata));
+        $invitedata->title_editor = ['text' => 'Test invitation', 'format' => FORMAT_HTML];
+        $this->assertTrue(util::update_invitation($record, $invitedata, $context));
 
         $record = $DB->get_record('local_invitation', ['id' => $id], '*', MUST_EXIST);
         $this->assertEquals(0, $record->systemrole);

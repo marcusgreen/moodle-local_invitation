@@ -150,6 +150,32 @@ abstract class base extends \moodleform implements \renderable, \templatable {
     }
 
     /**
+     * Get the editor options used for the invitation title field.
+     *
+     * @param  int $courseid
+     * @return array
+     */
+    public static function get_title_editor_options(int $courseid) {
+        global $CFG;
+
+        $course = get_course($courseid);
+        $context = \context_course::instance($courseid);
+
+        return [
+            'maxfiles'       => 5,
+            'maxbytes'       => get_max_upload_file_size($CFG->maxbytes, $course->maxbytes),
+            'subdirs'        => 0,
+            'context'        => $context,
+            'accepted_types' => ['web_image'],
+            // The title editor is embedded inside this plugin's own modal dialogs; tiny_imagedit's
+            // AI-generate dialog is itself a further modal, and nesting modals like that crashes
+            // Moodle's focus handling (core/modal.js's FocusLock vs Bootstrap's own focus trap).
+            // Turn AI generation off for this field only until that core issue is fixed upstream.
+            'disableai'      => true,
+        ];
+    }
+
+    /**
      * Get an option array for expiration select box.
      *
      * @return array

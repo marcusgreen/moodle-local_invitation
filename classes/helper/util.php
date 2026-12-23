@@ -147,10 +147,11 @@ class util {
     /**
      * Create an invitation in the database.
      *
-     * @param  \stdClass $invitedata
+     * @param  \stdClass          $invitedata
+     * @param  \context_course    $context
      * @return bool|int
      */
-    public static function create_invitation($invitedata) {
+    public static function create_invitation($invitedata, \context_course $context) {
         global $DB;
 
         // We start a transaction because there is some stuff we need to do that might fail.
@@ -162,25 +163,63 @@ class util {
         $invitedata->timemodified = time();
         $invitedata->secret       = self::generate_secret_for_inventation();
 
-        $return = $DB->insert_record('local_invitation', $invitedata);
+        $invitedata->title       = $invitedata->title_editor['text'];
+        $invitedata->titleformat = $invitedata->title_editor['format'];
+
+        // Extra properties such as title_editor are ignored by insert_record because they
+        // don't match a table column.
+        $newid = $DB->insert_record('local_invitation', $invitedata);
+
+        // Move the draft files into their final file area now that we know the invitation id.
+        $invitedata->id = $newid;
+        $editoroptions  = \local_invitation\form\edit::get_title_editor_options($invitedata->courseid);
+        $invitedata     = file_postupdate_standard_editor(
+            $invitedata,
+            'title',
+            $editoroptions,
+            $context,
+            'local_invitation',
+            'title',
+            $newid
+        );
+        $DB->update_record('local_invitation', (object) [
+            'id'          => $newid,
+            'title'       => $invitedata->title,
+            'titleformat' => $invitedata->titleformat,
+        ]);
+
         $transaction->allow_commit();
-        return $return;
+        return $newid;
     }
 
     /**
      * Update an invitation.
      *
-     * @param  \stdClass $invitation
-     * @param  \stdClass $invitedata
+     * @param  \stdClass       $invitation
+     * @param  \stdClass       $invitedata
+     * @param  \context_course $context
      * @return bool
      */
-    public static function update_invitation($invitation, $invitedata) {
+    public static function update_invitation($invitation, $invitedata, \context_course $context) {
         global $DB;
 
         // Do we use a group in our new invitation?
         $invitation->groupid = static::get_groupid_from_formdata($invitedata);
 
-        $invitation->title     = $invitedata->title;
+        $invitation->title       = $invitedata->title_editor['text'];
+        $invitation->titleformat = $invitedata->title_editor['format'];
+
+        $editoroptions = \local_invitation\form\edit::get_title_editor_options($invitation->courseid);
+        $invitation    = file_postupdate_standard_editor(
+            $invitation,
+            'title',
+            $editoroptions,
+            $context,
+            'local_invitation',
+            'title',
+            $invitation->id
+        );
+
         $invitation->timestart = $invitedata->timestart;
         $invitation->timeend   = $invitedata->timeend;
         $invitation->maxusers   = $invitedata->maxusers;

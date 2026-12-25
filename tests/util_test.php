@@ -54,7 +54,10 @@ final class util_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->setAdminUser();
 
-        $rolechoices = util::get_invitation_role_choices();
+        $course = $this->getDataGenerator()->create_course();
+        $coursecontext = \context_course::instance($course->id);
+
+        $rolechoices = util::get_invitation_role_choices($coursecontext);
 
         // Standard course roles should be present.
         foreach (['student', 'teacher', 'editingteacher'] as $shortname) {
@@ -76,7 +79,7 @@ final class util_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->setAdminUser();
 
-        $rolechoices = util::get_invitation_systemrole_choices();
+        $rolechoices = util::get_invitation_systemrole_choices(\context_system::instance());
 
         // The "none" option (key 0) must always be present.
         $this->assertArrayHasKey(0, $rolechoices);

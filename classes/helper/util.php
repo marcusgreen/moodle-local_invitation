@@ -85,31 +85,45 @@ class util {
     }
 
     /**
-     * Get all course roles for invitation form.
-     * Returns all roles that can be assigned in a course context.
+     * Get the course roles the current user is allowed to hand out via an invitation.
      *
+     * Unlike get_roles_for_contextlevel(), this is filtered through get_assignable_roles() -
+     * i.e. the same moodle/role:assign + role_allow_assign checks the core enrolment UI applies -
+     * so a Teacher can't configure an invitation to enrol someone (possibly themselves, via the
+     * join link) at a course role they wouldn't be allowed to assign directly.
+     *
+     * @param  \context $context The course context the invitation belongs to.
      * @return array Array of role choices with roleid => rolename
      */
-    public static function get_invitation_role_choices() {
-        $roles = self::get_roles_for_contextlevel(CONTEXT_COURSE);
-        $guestrole = get_guest_role();
-        $roles[$guestrole->id] = $guestrole; // Add guest role to the list.
+    public static function get_invitation_role_choices(\context $context) {
+        $choices = get_assignable_roles($context, ROLENAME_ORIGINAL);
 
-        $choices = role_fix_names($roles, null, ROLENAME_ORIGINAL, true);
+        // Get_assignable_roles() only returns roles registered for this exact context level in
+        // role_context_levels, which the guest role normally isn't (it's not meant for ordinary
+        // role assignment) - but invitations have always offered it to represent "visitor-like"
+        // access, so add it back explicitly. Still gated on the same moodle/role:assign check
+        // get_assignable_roles() itself enforces, so this doesn't reopen the hole above.
+        if (has_capability('moodle/role:assign', $context)) {
+            $guestrole = get_guest_role();
+            $guestname = role_fix_names([$guestrole], null, ROLENAME_ORIGINAL, true);
+            $choices[$guestrole->id] = reset($guestname);
+        }
 
         return $choices;
     }
 
     /**
-     * Get all system roles for the invitation form.
-     * Returns all roles that can be assigned in a system context, plus a "none" option.
+     * Get the system roles the current user is allowed to hand out via an invitation.
      *
+     * Filtered through get_assignable_roles() so a Teacher (who only needs
+     * local/invitation:manage, a course-level capability) can't configure an invitation to grant
+     * an arbitrary system role - Manager included - to whoever uses the join link.
+     *
+     * @param  \context $context The system context (context_system::instance()).
      * @return array Array of role choices with roleid => rolename, prepended by 0 => choose
      */
-    public static function get_invitation_systemrole_choices() {
-        $roles = self::get_roles_for_contextlevel(CONTEXT_SYSTEM);
-
-        $choices = role_fix_names($roles, null, ROLENAME_ORIGINAL, true);
+    public static function get_invitation_systemrole_choices(\context $context) {
+        $choices = get_assignable_roles($context, ROLENAME_ORIGINAL);
         $choices = [0 => get_string('choose')] + $choices;
 
         return $choices;

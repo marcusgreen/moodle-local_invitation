@@ -56,7 +56,8 @@ class edit extends base {
         $mform->setType('courseid', PARAM_INT);
         $mform->setConstant('courseid', $customdata->courseid);
 
-        $roptions = util::get_invitation_role_choices();
+        $coursecontext = \context_course::instance($customdata->courseid);
+        $roptions = util::get_invitation_role_choices($coursecontext);
         $mform->addElement('select', 'userrole', get_string('role_for_invited_users', 'local_invitation'), $roptions);
         if (!empty($customdata->userrole)) {
             $mform->setDefault('userrole', $customdata->userrole);
@@ -64,7 +65,7 @@ class edit extends base {
             $mform->setDefault('userrole', $this->myconfig->userrole);
         }
 
-        $soptions = util::get_invitation_systemrole_choices();
+        $soptions = util::get_invitation_systemrole_choices(\context_system::instance());
         $mform->addElement('select', 'systemrole', get_string('role_for_invited_users_system', 'local_invitation'), $soptions);
         if (isset($customdata->systemrole)) {
             $mform->setDefault('systemrole', $customdata->systemrole);
@@ -156,6 +157,23 @@ class edit extends base {
             $installedlangs = util::get_invitation_preferredlang_choices();
             if (!isset($installedlangs[$data->preferredlang])) {
                 $errors['preferredlang'] = get_string('error_invalid_preferredlang', 'local_invitation');
+            }
+        }
+
+        // Reject a userrole/systemrole the current user isn't actually allowed to assign. The
+        // select elements only ever render the roles get_invitation_*_choices() filtered down
+        // to, but that alone doesn't stop a tampered POST from naming an arbitrary roleid - this
+        // is what actually enforces it.
+        $coursecontext = \context_course::instance($data->courseid);
+        $assignableuserroles = util::get_invitation_role_choices($coursecontext);
+        if (!isset($assignableuserroles[$data->userrole])) {
+            $errors['userrole'] = get_string('error_role_not_assignable', 'local_invitation');
+        }
+
+        if (!empty($data->systemrole)) {
+            $assignablesystemroles = util::get_invitation_systemrole_choices(\context_system::instance());
+            if (!isset($assignablesystemroles[$data->systemrole])) {
+                $errors['systemrole'] = get_string('error_role_not_assignable', 'local_invitation');
             }
         }
 

@@ -24,8 +24,8 @@
 
 defined('MOODLE_INTERNAL') || die;
 
-$plugin->version   = 2026122301;     // The current module version (Date: YYYYMMDDXX).
-$plugin->release   = 'v5.4.0 (Build: 2026122301)';
+$plugin->version   = 2026122501;     // The current module version (Date: YYYYMMDDXX).
+$plugin->release   = 'v5.4.0 (Build: 2026122501)';
 $plugin->requires  = 2025040800;     // Requires this Moodle version.
 $plugin->maturity  = MATURITY_STABLE;
 $plugin->component = 'local_invitation';

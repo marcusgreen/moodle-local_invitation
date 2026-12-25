@@ -430,6 +430,7 @@ final class lib_test extends \advanced_testcase {
      * @param int $userrole The role ID of the user role that can be invited.
      * @param string $groupname The name of the group to which the invitation should be limited.
      * @param int $groupid The ID of the group to which the invitation should be limited. If 0, no group is specified.
+     * @param string $preferredlang The preferred language for the invited user. Empty means use the site default.
      * @return bool True if the invitation is created successfully, false otherwise.
      */
     protected function create_invitation(
@@ -440,18 +441,20 @@ final class lib_test extends \advanced_testcase {
         int $groupid,
         string $preferredlang = ''
     ): bool {
-        $invitedata               = new \stdClass();
-        $invitedata->courseid     = $courseid;
-        $invitedata->maxusers     = $maxusers;
-        $invitedata->userrole     = $userrole;
-        $invitedata->timestart    = time();
-        $invitedata->timeend      = time() + 2 * datetime::DAY;
-        $invitedata->usegroup     = ($groupid !== 0);
-        $invitedata->groupid      = $groupid;
-        $invitedata->groupname    = $groupname;
-        $invitedata->preferredlang = $preferredlang;
+        $invitedata                  = new \stdClass();
+        $invitedata->courseid        = $courseid;
+        $invitedata->title_editor    = ['text' => get_string('invitation', 'local_invitation'), 'format' => FORMAT_HTML];
+        $invitedata->maxusers        = $maxusers;
+        $invitedata->userrole        = $userrole;
+        $invitedata->systemrole      = 0;
+        $invitedata->timestart       = time();
+        $invitedata->timeend         = time() + 2 * datetime::DAY;
+        $invitedata->usegroup        = ($groupid !== 0);
+        $invitedata->groupid         = $groupid;
+        $invitedata->groupname       = $groupname;
+        $invitedata->preferredlang   = $preferredlang;
 
-        return (bool) util::create_invitation($invitedata);
+        return (bool) util::create_invitation($invitedata, \context_course::instance($courseid));
     }
 
     /**
@@ -463,6 +466,10 @@ final class lib_test extends \advanced_testcase {
      * @return int The ID of the newly created group.
      */
     protected function create_group(int $courseid, string $groupname): int {
+        global $CFG;
+
+        require_once($CFG->dirroot . '/group/lib.php');
+
         $groupdata = new \stdClass();
         $groupdata->courseid = $courseid;
         $groupdata->name = $groupname;

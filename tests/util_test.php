@@ -20,6 +20,7 @@
  * @package     local_invitation
  * @category    test
  * @author      Marcus Green 2026
+ * @copyright   2026 Marcus Green
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -33,48 +34,44 @@ use local_invitation\helper\util;
  * @package     local_invitation
  * @category    test
  * @author      Marcus Green 2026
+ * @copyright   2026 Marcus Green
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class util_test extends \advanced_testcase {
     /**
      * Test get_invitation_role_choices includes standard course roles.
      *
-     * @covers util::get_invitation_role_choices
+     * @covers \local_invitation\helper\util::get_invitation_role_choices
      *
      * @return void
      */
     public function test_get_invitation_role_choices_includes_course_roles(): void {
+        global $DB;
+
         $this->resetAfterTest();
         $this->setAdminUser();
 
         $rolechoices = util::get_invitation_role_choices();
 
         // Standard course roles should be present.
-        $roles = role_get_names();
-        $studentrole = $roles['student'] ?? null;
-        $teacherrole = $roles['teacher'] ?? null;
-        $editingteacherrole = $roles['editingteacher'] ?? null;
-
-        // Check that at least student role is available.
-        if ($studentrole) {
-            $this->assertArrayHasKey($studentrole->id, $rolechoices);
-        }
-        if ($teacherrole) {
-            $this->assertArrayHasKey($teacherrole->id, $rolechoices);
-        }
-        if ($editingteacherrole) {
-            $this->assertArrayHasKey($editingteacherrole->id, $rolechoices);
+        foreach (['student', 'teacher', 'editingteacher'] as $shortname) {
+            $role = $DB->get_record('role', ['shortname' => $shortname], 'id', IGNORE_MISSING);
+            if ($role) {
+                $this->assertArrayHasKey($role->id, $rolechoices);
+            }
         }
     }
 
     /**
      * Test get_invitation_systemrole_choices includes a "none" option and system roles.
      *
-     * @covers util::get_invitation_systemrole_choices
+     * @covers \local_invitation\helper\util::get_invitation_systemrole_choices
      *
      * @return void
      */
     public function test_get_invitation_systemrole_choices(): void {
+        global $DB;
+
         $this->resetAfterTest();
         $this->setAdminUser();
 
@@ -84,16 +81,16 @@ final class util_test extends \advanced_testcase {
         $this->assertArrayHasKey(0, $rolechoices);
 
         // Standard system-assignable roles should be present (manager is assignable at system level by default).
-        $roles = role_get_names();
-        if (!empty($roles['manager'])) {
-            $this->assertArrayHasKey($roles['manager']->id, $rolechoices);
+        $managerrole = $DB->get_record('role', ['shortname' => 'manager'], 'id', IGNORE_MISSING);
+        if ($managerrole) {
+            $this->assertArrayHasKey($managerrole->id, $rolechoices);
         }
     }
 
     /**
      * Test get_invitation_preferredlang_choices includes a site-default option and installed languages.
      *
-     * @covers util::get_invitation_preferredlang_choices
+     * @covers \local_invitation\helper\util::get_invitation_preferredlang_choices
      *
      * @return void
      */
@@ -113,8 +110,8 @@ final class util_test extends \advanced_testcase {
     /**
      * Test that create_invitation and update_invitation persist the preferredlang.
      *
-     * @covers util::create_invitation
-     * @covers util::update_invitation
+     * @covers \local_invitation\helper\util::create_invitation
+     * @covers \local_invitation\helper\util::update_invitation
      *
      * @return void
      */
@@ -125,8 +122,7 @@ final class util_test extends \advanced_testcase {
         $this->setAdminUser();
 
         $course = $this->getDataGenerator()->create_course();
-        $roles  = role_get_names();
-        $studentid = $roles['student']->id;
+        $studentid = (int) $DB->get_record('role', ['shortname' => 'student'], 'id', MUST_EXIST)->id;
 
         $context = \context_course::instance($course->id);
 
@@ -158,8 +154,8 @@ final class util_test extends \advanced_testcase {
     /**
      * Test that create_invitation and update_invitation persist the systemrole.
      *
-     * @covers util::create_invitation
-     * @covers util::update_invitation
+     * @covers \local_invitation\helper\util::create_invitation
+     * @covers \local_invitation\helper\util::update_invitation
      *
      * @return void
      */
@@ -170,9 +166,8 @@ final class util_test extends \advanced_testcase {
         $this->setAdminUser();
 
         $course = $this->getDataGenerator()->create_course();
-        $roles = role_get_names();
-        $studentid = $roles['student']->id;
-        $managerid = $roles['manager']->id;
+        $studentid = (int) $DB->get_record('role', ['shortname' => 'student'], 'id', MUST_EXIST)->id;
+        $managerid = (int) $DB->get_record('role', ['shortname' => 'manager'], 'id', MUST_EXIST)->id;
 
         $context = \context_course::instance($course->id);
 
@@ -182,6 +177,7 @@ final class util_test extends \advanced_testcase {
         $invitedata->title_editor = ['text' => 'Test invitation', 'format' => FORMAT_HTML];
         $invitedata->userrole   = $studentid;
         $invitedata->systemrole = $managerid;
+        $invitedata->preferredlang = '';
         $invitedata->maxusers   = 5;
         $invitedata->timestart  = time();
         $invitedata->timeend    = time() + DAYSECS;

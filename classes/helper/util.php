@@ -208,6 +208,9 @@ class util {
 
         $invitation->title       = $invitedata->title_editor['text'];
         $invitation->titleformat = $invitedata->title_editor['format'];
+        // Copy the submitted editor value over first: file_postupdate_standard_editor()
+        // reads it from the object it is given, and callers pass a bare DB record here.
+        $invitation->title_editor = $invitedata->title_editor;
 
         $editoroptions = \local_invitation\form\edit::get_title_editor_options($invitation->courseid);
         $invitation    = file_postupdate_standard_editor(

@@ -33,7 +33,7 @@ Feature: Use an invitation as guest user
     And I set the field "Maximum users" to "5"
     And I click on "Use group" "checkbox"
     And I set the field "Group" to "Group-A-Test"
-    And I press "Save changes"
+    And I press "Save changes" without waiting for pending JS
     Then I should see "Invitation successfully created."
     And I visit "#region-main div.invitation-url > a" "css_element" after logout
     Then I should see "Invitation"

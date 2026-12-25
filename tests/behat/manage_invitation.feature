@@ -36,7 +36,7 @@ Feature: Create new and delete existing invitations
     And I set the field "Maximum users" to "5"
     And I click on "Use group" "checkbox"
     And I set the field "Group" to "Group-A-Test"
-    And I press "Save changes"
+    And I press "Save changes" without waiting for pending JS
     Then I should see "Invitation successfully created."
 
   @javascript
@@ -54,7 +54,7 @@ Feature: Create new and delete existing invitations
     And I set the field "Maximum users" to "5"
     And I click on "Use group" "checkbox"
     And I set the field "Group" to "New Group 1"
-    And I press "Save changes"
+    And I press "Save changes" without waiting for pending JS
     And I should see "Invitation successfully created."
     And I am on the "Course 1" "groups" page
     And I should see "New Group 1"
@@ -74,7 +74,7 @@ Feature: Create new and delete existing invitations
     And I set the field "Maximum users" to "5"
     And I click on "Use group" "checkbox"
     And I set the field "Group" to "Group-A-Test"
-    And I press "Save changes"
+    And I press "Save changes" without waiting for pending JS
     Then I should see "Invitation successfully created."
     And I am on "Course 1" course homepage
     And I click on "#topofscroll nav ul.nav.more-nav .dropdown.dropdownmoremenu a.dropdown-toggle" "css_element"

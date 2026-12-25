@@ -56,4 +56,31 @@ class behat_local_invitation extends behat_base {
         $url  = $node->getAttribute('href');
         $this->getSession()->visit($url);
     }
+
+    /**
+     * Press a button without waiting for pending JS to resolve.
+     *
+     * The standard "I press" step waits for all pending JS promises after
+     * clicking. The invitation forms contain TinyMCE editors in modals whose
+     * editor_tiny/editor:setupForTarget promise never resolves on Moodle 5.3,
+     * so the standard step times out there. Sync any editor content back to
+     * its textarea and click the button directly instead.
+     *
+     * @When /^I press "(?P<button_string>(?:[^"]|\\")*)" without waiting for pending JS$/
+     * @param string $button Button locator.
+     * @throws DriverException If JavaScript is not enabled.
+     */
+    public function i_press_without_waiting_for_pending_js($button): void {
+        if (!$this->running_javascript()) {
+            throw new DriverException('Press without waiting for pending JS step ' .
+                'is not available with Javascript disabled');
+        }
+
+        // Sync TinyMCE editor content back to the underlying textareas.
+        $this->getSession()->executeScript('if (window.tinyMCE) { tinyMCE.triggerSave(); }');
+
+        $buttonnode = $this->get_selected_node('button', $button);
+        $buttonnode->click();
+        $this->getSession()->wait(10000, 'document.readyState === "complete"');
+    }
 }

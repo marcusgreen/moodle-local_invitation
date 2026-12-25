@@ -132,12 +132,12 @@ function xmldb_local_invitation_upgrade($oldversion) {
     if ($oldversion < 2025121800) {
         // Define field preferredlang to be added to local_invitation.
         $table = new xmldb_table('local_invitation');
-        $field = new xmldb_field('preferredlang', XMLDB_TYPE_CHAR, '30', null, XMLDB_NOTNULL, null, '', 'systemrole');
+        $field = new xmldb_field('preferredlang', XMLDB_TYPE_CHAR, '30', null, null, null, null, 'systemrole');
 
         // Conditionally launch add field preferredlang.
         if (!$dbman->field_exists($table, $field)) {
             $dbman->add_field($table, $field);
-            // Empty value means "use the site default language", which matches current behaviour.
+            // Null value means "use the site default language", which matches current behaviour.
         }
 
         // Invitation savepoint reached.
@@ -162,6 +162,21 @@ function xmldb_local_invitation_upgrade($oldversion) {
 
         // Invitation savepoint reached.
         upgrade_plugin_savepoint(true, 2026122300, 'local', 'invitation');
+    }
+
+    if ($oldversion < 2026122500) {
+        // Make preferredlang nullable. CHAR NOT NULL with '' (empty string) as DEFAULT is
+        // invalid XMLDB and emits a debugging message when the table is installed.
+        $table = new xmldb_table('local_invitation');
+        $field = new xmldb_field('preferredlang', XMLDB_TYPE_CHAR, '30', null, null, null, null, 'systemrole');
+
+        // Conditionally launch change field preferredlang to nullable.
+        if ($dbman->field_exists($table, $field)) {
+            $dbman->change_field_notnull($table, $field);
+        }
+
+        // Invitation savepoint reached.
+        upgrade_plugin_savepoint(true, 2026122500, 'local', 'invitation');
     }
 
     return true;

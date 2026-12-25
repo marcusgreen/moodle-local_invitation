@@ -38,6 +38,7 @@ use local_invitation\helper\util;
  * @copyright   2018 onwards Grabs EDV {@link https://www.grabs-edv.de}
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(util::class)]
 final class lib_test extends \advanced_testcase {
     /** @var array */
     private $examples;
@@ -64,7 +65,6 @@ final class lib_test extends \advanced_testcase {
     /**
      * Test rendering an invitation note.
      *
-     * @covers \local_invitation\helper\util
      * @return void
      */
     public function test_render_invitation_note(): void {
@@ -88,7 +88,6 @@ final class lib_test extends \advanced_testcase {
     /**
      * Test to create and delete invitations without using a group.
      *
-     * @covers \local_invitation\helper\util
      * @return void
      */
     public function test_create_invitation_without_group(): void {
@@ -128,7 +127,6 @@ final class lib_test extends \advanced_testcase {
     /**
      * Test to create and delete invitations and using a new group.
      *
-     * @covers \local_invitation\helper\util
      * @return void
      */
     public function test_create_invitation_with_new_group(): void {
@@ -182,7 +180,6 @@ final class lib_test extends \advanced_testcase {
     /**
      * Test to create and delete invitations and using an existing group.
      *
-     * @covers \local_invitation\helper\util
      * @return void
      */
     public function test_create_invitation_with_existing_group(): void {
@@ -231,7 +228,6 @@ final class lib_test extends \advanced_testcase {
     /**
      * Test that a new user's account language follows the invitation's preferredlang.
      *
-     * @covers \local_invitation\helper\util::create_login_and_enrol
      * @return void
      */
     public function test_use_invitation_with_preferredlang(): void {
@@ -262,7 +258,6 @@ final class lib_test extends \advanced_testcase {
     /**
      * Test that an invalid/uninstalled preferredlang falls back to the site default language.
      *
-     * @covers \local_invitation\helper\util::create_login_and_enrol
      * @return void
      */
     public function test_use_invitation_with_invalid_preferredlang_falls_back_to_site_default(): void {
@@ -291,7 +286,6 @@ final class lib_test extends \advanced_testcase {
     /**
      * Test to use an invitation as user.
      *
-     * @covers \local_invitation\helper\util
      * @return void
      */
     public function test_use_invitation_without_group(): void {
@@ -338,7 +332,6 @@ final class lib_test extends \advanced_testcase {
     /**
      * Test to use an invitation as user with group.
      *
-     * @covers \local_invitation\helper\util
      * @return void
      */
     public function test_use_invitation_with_group(): void {
@@ -392,7 +385,6 @@ final class lib_test extends \advanced_testcase {
     /**
      * Test whether a given invitation is deleted when the related course is deleted.
      *
-     * @covers \local_invitation\helper\util
      * @return void
      */
     public function test_course_deletion(): void {
@@ -430,6 +422,7 @@ final class lib_test extends \advanced_testcase {
      * @param int $userrole The role ID of the user role that can be invited.
      * @param string $groupname The name of the group to which the invitation should be limited.
      * @param int $groupid The ID of the group to which the invitation should be limited. If 0, no group is specified.
+     * @param string $preferredlang The preferred language for the invited user. Empty means use the site default.
      * @return bool True if the invitation is created successfully, false otherwise.
      */
     protected function create_invitation(
@@ -440,18 +433,20 @@ final class lib_test extends \advanced_testcase {
         int $groupid,
         string $preferredlang = ''
     ): bool {
-        $invitedata               = new \stdClass();
-        $invitedata->courseid     = $courseid;
-        $invitedata->maxusers     = $maxusers;
-        $invitedata->userrole     = $userrole;
-        $invitedata->timestart    = time();
-        $invitedata->timeend      = time() + 2 * datetime::DAY;
-        $invitedata->usegroup     = ($groupid !== 0);
-        $invitedata->groupid      = $groupid;
-        $invitedata->groupname    = $groupname;
-        $invitedata->preferredlang = $preferredlang;
+        $invitedata                  = new \stdClass();
+        $invitedata->courseid        = $courseid;
+        $invitedata->title_editor    = ['text' => get_string('invitation', 'local_invitation'), 'format' => FORMAT_HTML];
+        $invitedata->maxusers        = $maxusers;
+        $invitedata->userrole        = $userrole;
+        $invitedata->systemrole      = 0;
+        $invitedata->timestart       = time();
+        $invitedata->timeend         = time() + 2 * datetime::DAY;
+        $invitedata->usegroup        = ($groupid !== 0);
+        $invitedata->groupid         = $groupid;
+        $invitedata->groupname       = $groupname;
+        $invitedata->preferredlang   = $preferredlang;
 
-        return (bool) util::create_invitation($invitedata);
+        return (bool) util::create_invitation($invitedata, \context_course::instance($courseid));
     }
 
     /**
@@ -463,6 +458,10 @@ final class lib_test extends \advanced_testcase {
      * @return int The ID of the newly created group.
      */
     protected function create_group(int $courseid, string $groupname): int {
+        global $CFG;
+
+        require_once($CFG->dirroot . '/group/lib.php');
+
         $groupdata = new \stdClass();
         $groupdata->courseid = $courseid;
         $groupdata->name = $groupname;
